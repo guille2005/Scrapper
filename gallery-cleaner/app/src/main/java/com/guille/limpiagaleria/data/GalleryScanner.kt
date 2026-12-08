@@ -134,18 +134,21 @@ class GalleryScanner(private val resolver: ContentResolver) {
         return candidates
     }
 
-    private fun sha256(img: MediaImage): String? = try {
-        val digest = MessageDigest.getInstance("SHA-256")
-        resolver.openInputStream(img.uri)?.use { input ->
-            val buffer = ByteArray(64 * 1024)
-            while (true) {
-                val read = input.read(buffer)
-                if (read < 0) break
-                digest.update(buffer, 0, read)
+    private fun sha256(img: MediaImage): String? {
+        return try {
+            val digest = MessageDigest.getInstance("SHA-256")
+            val input = resolver.openInputStream(img.uri) ?: return null
+            input.use {
+                val buffer = ByteArray(64 * 1024)
+                while (true) {
+                    val read = it.read(buffer)
+                    if (read < 0) break
+                    digest.update(buffer, 0, read)
+                }
             }
-        } ?: return null
-        digest.digest().joinToString("") { "%02x".format(it) }
-    } catch (e: Exception) {
-        null // Si no se puede leer una foto, simplemente no se considera duplicada.
+            digest.digest().joinToString("") { b -> "%02x".format(b) }
+        } catch (e: Exception) {
+            null // Si no se puede leer una foto, simplemente no se considera duplicada.
+        }
     }
 }

@@ -35,8 +35,8 @@ jobs:
           BUILD_NUMBER: ${{ github.run_number }}
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace
-          cp app/build/outputs/apk/debug/app-debug.apk LimpiaGaleria.apk
+          ./gradlew assembleRelease --stacktrace
+          cp app/build/outputs/apk/release/app-release.apk LimpiaGaleria.apk
 
       - name: Guardar APK como artefacto
         uses: actions/upload-artifact@v4

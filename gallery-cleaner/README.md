@@ -21,8 +21,8 @@ Puedes instalarlo encima del anterior sin desinstalar.
 
 ## Cómo se compila
 
-El workflow `.github/workflows/android-apk.yml` compila `assembleDebug` en GitHub y publica el APK
+El workflow `.github/workflows/android-apk.yml` compila `assembleRelease` en GitHub y publica el APK
 como *pre-release* (`limpia-galeria-prueba`). Al ser pre-release no afecta a las actualizaciones de ScraperCorreos.
 
-`app/debug.keystore` es una clave **solo de pruebas** (contraseña pública `android`) para que todas
+`app/pruebas.keystore` es una clave **solo de pruebas** (contraseña pública `limpiagaleria`) para que todas
 las compilaciones tengan la misma firma. No sirve para publicar en Google Play.

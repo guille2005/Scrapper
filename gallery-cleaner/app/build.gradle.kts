@@ -23,21 +23,25 @@ android {
     signingConfigs {
         // Clave SOLO para pruebas, guardada en el repo para que todas las
         // compilaciones tengan la misma firma y puedas actualizar la app.
-        getByName("debug") {
-            storeFile = file("debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
+        create("pruebas") {
+            storeFile = file("pruebas.keystore")
+            storePassword = "limpiagaleria"
+            keyAlias = "limpiagaleria"
+            keyPassword = "limpiagaleria"
         }
     }
 
     buildTypes {
-        debug {
-            signingConfig = signingConfigs.getByName("debug")
-        }
+        // Se instala la versión "release" (no depurable), que Play Protect ve con menos recelo.
         release {
             isMinifyEnabled = false
+            isDebuggable = false
+            signingConfig = signingConfigs.getByName("pruebas")
         }
+    }
+
+    lint {
+        checkReleaseBuilds = false
     }
 
     compileOptions {

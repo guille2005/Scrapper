@@ -1,20 +1,89 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Papelera con ojos bizcos comiéndose una foto -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Marco de foto -->
-    <path
-        android:fillColor="#FFFFFF"
-        android:fillType="evenOdd"
-        android:pathData="M34,36h40a4,4 0,0 1,4 4v28a4,4 0,0 1,-4 4h-40a4,4 0,0 1,-4 -4v-28a4,4 0,0 1,4 -4zM35,41v26h38v-26z" />
-    <!-- Montaña -->
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M38,64l10,-12l7,8l5,-5l9,9z" />
-    <!-- Sol -->
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M64,48m-4,0a4,4 0,1 1,8 0a4,4 0,1 1,-8 0" />
+    <group
+        android:pivotX="54"
+        android:pivotY="56"
+        android:scaleX="0.82"
+        android:scaleY="0.82">
+
+        <!-- Foto que se está comiendo (inclinada) -->
+        <group
+            android:pivotX="56"
+            android:pivotY="38"
+            android:rotation="14">
+            <path
+                android:fillColor="#FFFFFF"
+                android:strokeColor="#37474F"
+                android:strokeWidth="1.5"
+                android:pathData="M42,22h28v26h-28z" />
+            <path
+                android:fillColor="#81D4FA"
+                android:pathData="M45,25h22v18h-22z" />
+            <path
+                android:fillColor="#43A047"
+                android:pathData="M45,43l7,-9l5,6l3,-3l7,6z" />
+            <path
+                android:fillColor="#FFB300"
+                android:pathData="M62,30m-2.5,0a2.5,2.5 0,1 1,5 0a2.5,2.5 0,1 1,-5 0" />
+        </group>
+
+        <!-- Cuerpo de la papelera -->
+        <path
+            android:fillColor="#26A69A"
+            android:strokeColor="#00695C"
+            android:strokeWidth="2"
+            android:pathData="M32,46h44l-4,38a4,4 0,0 1,-4 3.5h-28a4,4 0,0 1,-4 -3.5z" />
+        <!-- Rayas -->
+        <path
+            android:strokeColor="#00897B"
+            android:strokeWidth="2"
+            android:strokeLineCap="round"
+            android:pathData="M42,76l0.5,7M54,76v7M66,76l-0.5,7" />
+
+        <!-- Tapa levantada -->
+        <group
+            android:pivotX="30"
+            android:pivotY="44"
+            android:rotation="-24">
+            <path
+                android:fillColor="#00897B"
+                android:strokeColor="#00695C"
+                android:strokeWidth="2"
+                android:pathData="M28,40h50a2,2 0,0 1,2 2v2a2,2 0,0 1,-2 2h-50a2,2 0,0 1,-2 -2v-2a2,2 0,0 1,2 -2z" />
+            <path
+                android:fillColor="#00695C"
+                android:pathData="M47,35h12a2,2 0,0 1,2 2v3h-16v-3a2,2 0,0 1,2 -2z" />
+        </group>
+
+        <!-- Ojos (bizcos) -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:strokeColor="#263238"
+            android:strokeWidth="1.5"
+            android:pathData="M45,58m-7,0a7,7 0,1 1,14 0a7,7 0,1 1,-14 0" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:strokeColor="#263238"
+            android:strokeWidth="1.5"
+            android:pathData="M63,58m-7,0a7,7 0,1 1,14 0a7,7 0,1 1,-14 0" />
+        <path
+            android:fillColor="#263238"
+            android:pathData="M48,60m-3,0a3,3 0,1 1,6 0a3,3 0,1 1,-6 0" />
+        <path
+            android:fillColor="#263238"
+            android:pathData="M60,56m-3,0a3,3 0,1 1,6 0a3,3 0,1 1,-6 0" />
+
+        <!-- Sonrisa con lengua -->
+        <path
+            android:fillColor="#263238"
+            android:pathData="M44,69h20a10,8 0,0 1,-20 0z" />
+        <path
+            android:fillColor="#F06292"
+            android:pathData="M50,74a4,3 0,0 1,8 0a4,2.5 0,0 1,-8 0z" />
+    </group>
 </vector>

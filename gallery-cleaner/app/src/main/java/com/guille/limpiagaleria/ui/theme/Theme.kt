@@ -13,6 +13,7 @@ import android.os.Build
 
 val DeleteRed = Color(0xFFD32F2F)
 val KeepGreen = Color(0xFF2E7D32)
+val LogoYellow = Color(0xFFFFD54F)
 
 @Composable
 fun AppTheme(content: @Composable () -> Unit) {

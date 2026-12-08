@@ -38,6 +38,14 @@ jobs:
           ./gradlew assembleRelease --stacktrace
           cp app/build/outputs/apk/release/app-release.apk LimpiaGaleria.apk
 
+      - name: Comprobar que la app NO pide internet
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)
+          "$BT/aapt2" dump permissions LimpiaGaleria.apk | tee permisos.txt
+          if grep -qE "android.permission.(INTERNET|ACCESS_NETWORK_STATE)" permisos.txt; then
+            echo "::error::El APK pide permiso de internet"; exit 1
+          fi
+
       - name: Guardar APK como artefacto
         uses: actions/upload-artifact@v4
         with:

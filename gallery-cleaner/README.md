@@ -1,12 +1,12 @@
 # Limpia Galería (Android)
 
-App para limpiar la galería del móvil. Versión 1:
+App para limpiar la galería del móvil. Versión 0.2:
 
-- Detecta **capturas de pantalla** y **duplicados exactos** (mismo contenido byte a byte).
-- Las revisas una a una: **desliza a la izquierda = borrar**, **a la derecha = guardar** (también hay botones y "Deshacer").
-- Al final ves un **resumen**, confirmas, y Android pide **otra confirmación** antes de mover las fotos a la **papelera del sistema** (recuperables ~30 días).
-- **Nada se borra sin tu confirmación.** De cada grupo de duplicados se conserva siempre la copia más antigua.
-- Funciona **solo en el móvil**: la app no tiene permiso de internet.
+- **Duplicados exactos** (idénticos byte a byte): se ven agrupados y se pueden borrar todos de golpe. El original se queda siempre.
+- **Fotos parecidas** (ráfagas, la misma foto reenviada…): se revisan por grupos; la app propone cuál conservar (⭐).
+- **Capturas de pantalla, memes, comida y fotos posiblemente borrosas**: se revisan deslizando (**izquierda = borrar**, **derecha = guardar**).
+- **Nada se borra sin tu confirmación**: primero la de la app y luego la de Android. Las fotos van a la **papelera del sistema** (recuperables ~30 días).
+- Todo se analiza **en el móvil** (huella visual, nitidez y modelos de ML Kit incluidos en la app). **Sin permiso de internet**: GitHub Actions comprueba en cada compilación que el APK no lo pide.
 - Requiere **Android 11 o superior**.
 
 ## Descargar e instalar desde el móvil

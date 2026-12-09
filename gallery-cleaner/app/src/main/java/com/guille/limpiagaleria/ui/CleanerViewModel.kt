@@ -106,10 +106,15 @@ class CleanerViewModel(app: Application) : AndroidViewModel(app) {
                     val features = deep.analyze(input) { p -> _state.update { it.copy(deepProgress = p) } }
                     _state.update { it.copy(deepProgress = ScanProgress("Agrupando fotos parecidas…", null)) }
                     val similar = Classifier.similarGroups(input, features)
-                    val memes = input.filter { img -> features[img.id]?.let { Classifier.isMeme(img, it) } == true }
+                    val received = input.filter { com.guille.limpiagaleria.data.Folders.isReceived(it) || com.guille.limpiagaleria.data.Folders.mentionsMeme(it) }
+                    val scores = received.associate { img ->
+                        img.id to (features[img.id]?.let { Classifier.memeScore(img, it) } ?: 0f)
+                    }
+                    val words = received.associate { img -> img.id to (features[img.id]?.words ?: -1) }
+                    val memes = received.sortedByDescending { scores[it.id] ?: 0f }
                     val food = input.filter { img -> features[img.id]?.let { Classifier.isFood(img, it) } == true }
                     val blurry = input.filter { img -> features[img.id]?.let { Classifier.isBlurry(img, it) } == true }
-                    Library(0, emptyList(), emptyList(), similar, memes, food, blurry)
+                    Library(0, emptyList(), emptyList(), similar, memes, scores, words, food, blurry)
                 }
                 _state.update { s ->
                     val lib = s.library ?: return@update s
@@ -118,6 +123,8 @@ class CleanerViewModel(app: Application) : AndroidViewModel(app) {
                         library = lib.copy(
                             similar = found.similar,
                             memes = found.memes,
+                            memeScores = found.memeScores,
+                            textWords = found.textWords,
                             food = found.food,
                             blurry = found.blurry,
                         ).without(trashedIds),
@@ -154,7 +161,9 @@ class CleanerViewModel(app: Application) : AndroidViewModel(app) {
             Category.MEMES -> {
                 val items = lib.imagesOf(c).orEmpty()
                 if (items.isEmpty()) return@update s
-                s.copy(phase = Phase.GRID, session = Session(c, items = items, marked = items.map { it.id }.toSet()))
+                // Solo vienen marcados los memes probables; el resto se marca con un toque.
+                val likely = items.filter { (lib.memeScores[it.id] ?: 0f) >= Classifier.LIKELY_MEME }
+                s.copy(phase = Phase.GRID, session = Session(c, items = items, marked = likely.map { it.id }.toSet()))
             }
             else -> {
                 val items = lib.imagesOf(c).orEmpty()

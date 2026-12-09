@@ -12,6 +12,7 @@ import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import kotlinx.coroutines.ensureActive
 import java.io.File
 import kotlin.coroutines.coroutineContext
+import kotlin.math.abs
 
 /** Lo que calculamos de cada foto (todo en el móvil). */
 data class Features(
@@ -20,6 +21,10 @@ data class Features(
     val labels: Map<String, Float>,
     /** Palabras de texto detectadas; -1 si no se ha mirado. */
     val words: Int,
+    /** Fracción de la imagen que es completamente lisa (dibujos, fondos de color, rótulos). */
+    val flat: Float,
+    /** Franja lisa (blanca o negra) arriba o abajo, típica de los memes con texto. */
+    val band: Boolean,
 )
 
 /**
@@ -29,7 +34,7 @@ data class Features(
  */
 class DeepAnalyzer(private val context: Context) {
 
-    private val cacheFile = File(context.filesDir, "analisis_v1.tsv")
+    private val cacheFile = File(context.filesDir, "analisis_v2.tsv")
 
     suspend fun analyze(
         images: List<MediaImage>,
@@ -76,7 +81,9 @@ class DeepAnalyzer(private val context: Context) {
         labeler: com.google.mlkit.vision.label.ImageLabeler,
         ocr: com.google.mlkit.vision.text.TextRecognizer,
     ): Features? = try {
-        var bmp = context.contentResolver.loadThumbnail(img.uri, Size(512, 512), null)
+        // Las recibidas se miran con más resolución para leer bien el texto.
+        val side = if (Folders.isReceived(img)) 1024 else 512
+        var bmp = context.contentResolver.loadThumbnail(img.uri, Size(side, side), null)
         if (bmp.config != Bitmap.Config.ARGB_8888) bmp = bmp.copy(Bitmap.Config.ARGB_8888, false)
 
         val labels = Tasks.await(labeler.process(InputImage.fromBitmap(bmp, 0)))
@@ -88,7 +95,8 @@ class DeepAnalyzer(private val context: Context) {
                 .count { w -> w.count { it.isLetter() } >= 2 }
         } else -1
 
-        Features(dhash(bmp), blurScore(bmp), labels, words)
+        val st = pixelStats(bmp)
+        Features(dhash(bmp), st.blur, labels, words, st.flat, st.band)
     } catch (e: Exception) {
         null
     }
@@ -107,8 +115,13 @@ class DeepAnalyzer(private val context: Context) {
         return hash
     }
 
-    /** Nitidez (varianza del laplaciano). Valores bajos = foto borrosa. */
-    private fun blurScore(bmp: Bitmap): Float {
+    private class PixelStats(val blur: Float, val flat: Float, val band: Boolean)
+
+    /**
+     * Nitidez (varianza del laplaciano: bajo = borrosa), fracción de zonas lisas y si hay una
+     * franja lisa blanca/negra arriba o abajo.
+     */
+    private fun pixelStats(bmp: Bitmap): PixelStats {
         val scale = 256f / maxOf(bmp.width, bmp.height)
         val w = maxOf(3, (bmp.width * scale).toInt())
         val h = maxOf(3, (bmp.height * scale).toInt())
@@ -119,16 +132,30 @@ class DeepAnalyzer(private val context: Context) {
         var sum = 0.0
         var sumSq = 0.0
         var n = 0
+        var flatCount = 0
         for (y in 1 until h - 1) for (x in 1 until w - 1) {
             val i = y * w + x
             val lap = g[i - 1] + g[i + 1] + g[i - w] + g[i + w] - 4 * g[i]
             sum += lap
             sumSq += lap * lap
+            if (abs(lap) < 1.5f) flatCount++
             n++
         }
-        if (n == 0) return 0f
+        if (n == 0) return PixelStats(0f, 0f, false)
         val mean = sum / n
-        return (sumSq / n - mean * mean).toFloat()
+        val bandRows = maxOf(1, (h * 0.16f).toInt())
+        fun isBand(from: Int): Boolean {
+            var light = 0
+            var dark = 0
+            val total = bandRows * w
+            for (y in from until from + bandRows) for (x in 0 until w) {
+                val v = g[y * w + x]
+                if (v > 215f) light++ else if (v < 40f) dark++
+            }
+            return light >= total * 0.7f || dark >= total * 0.7f
+        }
+        val band = isBand(0) || isBand(h - bandRows)
+        return PixelStats((sumSq / n - mean * mean).toFloat(), flatCount.toFloat() / n, band)
     }
 
     private fun gray(c: Int): Float =
@@ -144,12 +171,14 @@ class DeepAnalyzer(private val context: Context) {
         try {
             cacheFile.forEachLine { line ->
                 val p = line.split('\t')
-                if (p.size < 6) return@forEachLine
+                if (p.size < 8) return@forEachLine
                 val labels = if (p[4].isEmpty()) emptyMap() else p[4].split(',').associate {
                     val (k, v) = it.split('=')
                     k to v.toFloat()
                 }
-                map[p[0].toLong()] = p[1] to Features(p[2].toLong(), p[3].toFloat(), labels, p[5].toInt())
+                map[p[0].toLong()] = p[1] to Features(
+                    p[2].toLong(), p[3].toFloat(), labels, p[5].toInt(), p[6].toFloat(), p[7] == "1",
+                )
             }
         } catch (e: Exception) {
             return emptyMap() // caché dañada: se recalcula
@@ -166,7 +195,7 @@ class DeepAnalyzer(private val context: Context) {
                     val labels = f.labels.entries.joinToString(",") {
                         "${it.key.replace(Regex("[,=\\t\\n]"), " ")}=${it.value}"
                     }
-                    w.write("${img.id}\t${key(img)}\t${f.dhash}\t${f.blur}\t$labels\t${f.words}\n")
+                    w.write("${img.id}\t${key(img)}\t${f.dhash}\t${f.blur}\t$labels\t${f.words}\t${f.flat}\t${if (f.band) 1 else 0}\n")
                 }
             }
             tmp.renameTo(cacheFile)
@@ -184,17 +213,48 @@ object Classifier {
         "hamburger", "sandwich", "cheese", "breakfast", "lunch", "dinner", "baked goods",
         "noodle", "rice", "chocolate", "snack", "taco", "steak",
     )
-    private val MEMEISH = setOf("meme", "cartoon", "comics", "poster", "comic book", "font", "text")
+    private val MEMEISH = setOf(
+        "meme", "cartoon", "comics", "poster", "comic book", "font", "text", "illustration",
+        "animation", "anime", "art", "drawing", "sketch", "logo", "graphics", "brand", "advertising",
+    )
+    private val PHOTOISH = setOf(
+        "selfie", "smile", "skin", "beard", "eyelash", "sky", "beach", "mountain", "plant", "flower",
+        "tree", "lake", "river", "sunset", "pet", "dog", "cat", "car", "building", "room", "bedroom",
+    )
+
+    /**
+     * Probabilidad aproximada (0–1) de que una imagen recibida sea un meme o "basura":
+     * texto grande, franjas blancas/negras con texto, dibujos y zonas lisas, tamaños que no son de cámara.
+     */
+    fun memeScore(img: MediaImage, f: Features): Float {
+        var s = 0f
+        val words = maxOf(0, f.words)
+        s += minOf(words, 15) / 15f * 0.40f
+        if (words in 1..2) s += 0.05f
+        val memeLabel = f.labels.filterKeys { it.lowercase() in MEMEISH }.values.maxOrNull() ?: 0f
+        s += memeLabel * 0.30f
+        if (f.band) s += 0.20f
+        if (f.flat > 0.35f) s += 0.15f
+        if (!cameraLike(img)) s += 0.10f else s -= 0.10f
+        val photoLabel = f.labels.filterKeys { it.lowercase() in PHOTOISH }.values.maxOrNull() ?: 0f
+        if (photoLabel > 0.75f && words < 3) s -= 0.20f
+        if (Folders.mentionsMeme(img)) s += 0.5f
+        return s.coerceIn(0f, 1f)
+    }
+
+    const val LIKELY_MEME = 0.40f
+
+    /** Proporción y tamaño típicos de una foto de cámara (4:3, 16:9, 3:2…) reenviada. */
+    private fun cameraLike(img: MediaImage): Boolean {
+        val long = maxOf(img.width, img.height)
+        val short = minOf(img.width, img.height)
+        if (long < 1000 || short == 0) return false
+        val r = long.toFloat() / short
+        return listOf(4f / 3f, 16f / 9f, 3f / 2f, 2f, 20f / 9f, 19.5f / 9f).any { abs(r - it) < 0.03f }
+    }
 
     fun isFood(img: MediaImage, f: Features): Boolean =
         !Folders.isScreenshot(img) && f.labels.any { (k, v) -> k.lowercase() in FOOD && v >= 0.7f }
-
-    fun isMeme(img: MediaImage, f: Features): Boolean {
-        if (Folders.isScreenshot(img)) return false
-        if (Folders.mentionsMeme(img)) return true
-        if (!Folders.isReceived(img)) return false
-        return f.words >= 4 || f.labels.any { (k, v) -> k.lowercase() in MEMEISH && v >= 0.6f }
-    }
 
     fun isBlurry(img: MediaImage, f: Features): Boolean =
         Folders.isCamera(img) && f.blur in 0f..BLUR_THRESHOLD

@@ -22,7 +22,10 @@ enum class Category(val emoji: String, val title: String, val description: Strin
     DUPLICATES("👯", "Duplicados exactos", "Copias idénticas byte a byte. Se conserva siempre el original."),
     SIMILAR("🔍", "Fotos parecidas", "Ráfagas y fotos casi iguales. Tú eliges cuál se queda."),
     SCREENSHOTS("📱", "Capturas de pantalla", "Revísalas deslizando."),
-    MEMES("🤣", "Memes", "Imágenes con texto recibidas por WhatsApp, Telegram, descargas… Se pueden borrar todas de golpe."),
+    MEMES(
+        "🤣", "Memes y WhatsApp",
+        "Todo lo recibido por WhatsApp, Telegram, descargas… ordenado de más a menos meme. Bórralo de golpe.",
+    ),
     FOOD("🍕", "Comida", "Fotos de platos y comida."),
     BLURRY("🌫️", "Posiblemente borrosas", "Fotos de cámara movidas o desenfocadas."),
 }
@@ -39,7 +42,10 @@ data class Library(
     val screenshots: List<MediaImage>,
     val duplicates: List<DuplicateGroup>,
     val similar: List<SimilarGroup>? = null,
+    /** Imágenes recibidas, ordenadas de más a menos "meme". */
     val memes: List<MediaImage>? = null,
+    val memeScores: Map<Long, Float> = emptyMap(),
+    val textWords: Map<Long, Int> = emptyMap(),
     val food: List<MediaImage>? = null,
     val blurry: List<MediaImage>? = null,
 ) {

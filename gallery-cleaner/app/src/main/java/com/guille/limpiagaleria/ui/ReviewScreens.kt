@@ -58,6 +58,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.guille.limpiagaleria.data.Category
+import com.guille.limpiagaleria.data.Classifier
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import com.guille.limpiagaleria.data.MediaImage
 import com.guille.limpiagaleria.ui.theme.DeleteRed
 import com.guille.limpiagaleria.ui.theme.KeepGreen
@@ -248,15 +253,33 @@ private fun SwipeCard(img: MediaImage, label: String, onDelete: () -> Unit, onKe
  * Todas las fotos de la categoría a la vista, ya marcadas para borrar.
  * Tocar = desmarcar/marcar · mantener pulsado = ver en grande.
  */
+private enum class GridFilter(val label: String) {
+    ALL("Todo"), LIKELY("Memes probables"), TEXT("Con texto"), REST("Resto")
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GridScreen(state: UiState, vm: CleanerViewModel) {
     val ses = state.session ?: return
+    val lib = state.library ?: return
     val context = LocalContext.current
     val trash = rememberTrashAction(vm)
     BackHandler { vm.goHome() }
 
-    val photos = ses.items
-    val selected = photos.filter { it.id in ses.marked }
+    val isMemes = ses.category == Category.MEMES
+    var filter by remember { mutableStateOf(GridFilter.ALL) }
+    fun likely(img: MediaImage) = (lib.memeScores[img.id] ?: 0f) >= Classifier.LIKELY_MEME
+    fun hasText(img: MediaImage) = (lib.textWords[img.id] ?: 0) >= 3
+    fun matches(f: GridFilter, img: MediaImage) = when (f) {
+        GridFilter.ALL -> true
+        GridFilter.LIKELY -> likely(img)
+        GridFilter.TEXT -> hasText(img)
+        GridFilter.REST -> !likely(img)
+    }
+
+    val all = ses.items
+    val photos = if (isMemes) all.filter { matches(filter, it) } else all
+    val selected = all.filter { it.id in ses.marked }
     val bytes = selected.sumOf { it.sizeBytes }
 
     Column(
@@ -270,13 +293,32 @@ fun GridScreen(state: UiState, vm: CleanerViewModel) {
             fontWeight = FontWeight.Bold,
         )
         Text(
-            "${photos.size} fotos. Todas vienen marcadas para borrar (🗑). Toca las que quieras salvar (✓); " +
-                "mantén pulsado para verlas en grande.",
+            if (isMemes) {
+                "${all.size} imágenes recibidas, de más a menos meme. Vienen marcados (🗑) los memes probables. " +
+                    "Toca para cambiar; mantén pulsado para ampliar. \"Marcar\" y \"Desmarcar\" afectan a lo que ves."
+            } else {
+                "${all.size} fotos. Todas vienen marcadas para borrar (🗑). Toca las que quieras salvar (✓); " +
+                    "mantén pulsado para verlas en grande."
+            },
             style = MaterialTheme.typography.bodySmall,
         )
+        if (isMemes) {
+            Row(
+                Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                GridFilter.entries.forEach { f ->
+                    FilterChip(
+                        selected = filter == f,
+                        onClick = { filter = f },
+                        label = { Text("${f.label} (${all.count { matches(f, it) }})") },
+                    )
+                }
+            }
+        }
         Row {
-            TextButton(onClick = { vm.setMarked(photos.map { it.id }, true) }) { Text("Marcar todas") }
-            TextButton(onClick = { vm.setMarked(photos.map { it.id }, false) }) { Text("Desmarcar todas") }
+            TextButton(onClick = { vm.setMarked(photos.map { it.id }, true) }) { Text("Marcar (${photos.size})") }
+            TextButton(onClick = { vm.setMarked(photos.map { it.id }, false) }) { Text("Desmarcar") }
         }
         LazyVerticalGrid(
             columns = GridCells.Adaptive(104.dp),

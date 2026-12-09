@@ -178,7 +178,7 @@ private fun StartScreen(onScan: () -> Unit) {
         Text("Tu galería, a dieta 🗑️📸", style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.height(16.dp))
         Text(
-            "Busca duplicados, fotos parecidas, capturas, memes, comida y fotos borrosas. " +
+            "Busca duplicados, fotos parecidas, capturas, memes y cosas de WhatsApp, comida y fotos borrosas. " +
                 "Tú decides qué se va.\n\nNada se borra hasta que lo confirmes, y todo va a la " +
                 "papelera del sistema, desde donde se puede recuperar.\n\n" +
                 "Todo ocurre en tu móvil: la app no tiene acceso a internet.",

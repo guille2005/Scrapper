@@ -81,6 +81,12 @@ fun HomeScreen(state: UiState, vm: CleanerViewModel) {
                     count == 0 -> "Nada que limpiar 🎉"
                     c == Category.DUPLICATES ->
                         "$count copias · ${Formatter.formatShortFileSize(context, bytes)}"
+                    c == Category.MEMES -> {
+                        val likely = images.orEmpty().count {
+                            (lib.memeScores[it.id] ?: 0f) >= com.guille.limpiagaleria.data.Classifier.LIKELY_MEME
+                        }
+                        "$likely memes probables de $count recibidas · ${Formatter.formatShortFileSize(context, bytes)}"
+                    }
                     c == Category.SIMILAR ->
                         "${lib.similar?.size ?: 0} grupos · $count fotos"
                     else -> "$count fotos · ${Formatter.formatShortFileSize(context, bytes)}"

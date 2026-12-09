@@ -145,8 +145,9 @@ fun SwipeScreen(state: UiState, vm: CleanerViewModel) {
                 modifier = Modifier.weight(1f),
             ) { Text("Guardar") }
         }
-        TextButton(onClick = vm::finishToSummary, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-            Text("Terminar ya y ver resumen (el resto se guarda)")
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            TextButton(onClick = vm::switchToGrid) { Text("Ver todas en cuadrícula") }
+            TextButton(onClick = vm::finishToSummary) { Text("Terminar y ver resumen") }
         }
     }
 }
@@ -237,6 +238,66 @@ private fun SwipeCard(img: MediaImage, label: String, onDelete: () -> Unit, onKe
                         .padding(horizontal = 12.dp, vertical = 4.dp),
                 )
             }
+        }
+    }
+}
+
+/* ------------------------------ Cuadrícula ------------------------------ */
+
+/**
+ * Todas las fotos de la categoría a la vista, ya marcadas para borrar.
+ * Tocar = desmarcar/marcar · mantener pulsado = ver en grande.
+ */
+@Composable
+fun GridScreen(state: UiState, vm: CleanerViewModel) {
+    val ses = state.session ?: return
+    val context = LocalContext.current
+    val trash = rememberTrashAction(vm)
+    BackHandler { vm.goHome() }
+
+    val photos = ses.items
+    val selected = photos.filter { it.id in ses.marked }
+    val bytes = selected.sumOf { it.sizeBytes }
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .padding(16.dp)
+    ) {
+        Text(
+            "${ses.category.emoji} ${ses.category.title}",
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
+        )
+        Text(
+            "${photos.size} fotos. Todas vienen marcadas para borrar (🗑). Toca las que quieras salvar (✓); " +
+                "mantén pulsado para verlas en grande.",
+            style = MaterialTheme.typography.bodySmall,
+        )
+        Row {
+            TextButton(onClick = { vm.setMarked(photos.map { it.id }, true) }) { Text("Marcar todas") }
+            TextButton(onClick = { vm.setMarked(photos.map { it.id }, false) }) { Text("Desmarcar todas") }
+        }
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(104.dp),
+            modifier = Modifier.weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            items(photos, key = { it.id }) { img ->
+                SelectableThumb(img, marked = img.id in ses.marked, onToggle = { vm.toggle(img.id) })
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Button(
+            onClick = { trash(selected) },
+            enabled = selected.isNotEmpty(),
+            colors = ButtonDefaults.buttonColors(containerColor = DeleteRed, contentColor = Color.White),
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text("Borrar ${selected.size} (${Formatter.formatShortFileSize(context, bytes)})…") }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            TextButton(onClick = vm::switchToSwipe) { Text("Revisar una a una") }
+            TextButton(onClick = vm::goHome) { Text("Volver sin borrar") }
         }
     }
 }

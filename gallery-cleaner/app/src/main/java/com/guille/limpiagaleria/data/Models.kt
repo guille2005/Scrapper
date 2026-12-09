@@ -22,7 +22,7 @@ enum class Category(val emoji: String, val title: String, val description: Strin
     DUPLICATES("👯", "Duplicados exactos", "Copias idénticas byte a byte. Se conserva siempre el original."),
     SIMILAR("🔍", "Fotos parecidas", "Ráfagas y fotos casi iguales. Tú eliges cuál se queda."),
     SCREENSHOTS("📱", "Capturas de pantalla", "Revísalas deslizando."),
-    MEMES("🤣", "Memes", "Imágenes con texto recibidas por WhatsApp, Telegram, descargas…"),
+    MEMES("🤣", "Memes", "Imágenes con texto recibidas por WhatsApp, Telegram, descargas… Se pueden borrar todas de golpe."),
     FOOD("🍕", "Comida", "Fotos de platos y comida."),
     BLURRY("🌫️", "Posiblemente borrosas", "Fotos de cámara movidas o desenfocadas."),
 }

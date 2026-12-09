@@ -97,6 +97,7 @@ fun App(vm: CleanerViewModel = viewModel()) {
                 Phase.SCANNING -> ScanningScreen(state, onCancel = vm::cancelScan)
                 Phase.HOME -> HomeScreen(state, vm)
                 Phase.SWIPE -> SwipeScreen(state, vm)
+                Phase.GRID -> GridScreen(state, vm)
                 Phase.DUPLICATES -> DuplicatesScreen(state, vm)
                 Phase.SIMILAR -> SimilarScreen(state, vm)
                 Phase.SUMMARY -> SummaryScreen(state, vm)

@@ -21,7 +21,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-enum class Phase { START, SCANNING, HOME, SWIPE, DUPLICATES, SIMILAR, SUMMARY, DONE }
+enum class Phase { START, SCANNING, HOME, SWIPE, GRID, DUPLICATES, SIMILAR, SUMMARY, DONE }
 
 /** Una revisión en curso de una categoría. Solo anota decisiones: no borra nada. */
 data class Session(
@@ -151,12 +151,29 @@ class CleanerViewModel(app: Application) : AndroidViewModel(app) {
                 if (groups.isEmpty()) return@update s
                 s.copy(phase = Phase.SIMILAR, session = Session(c, marked = premark(groups[0])))
             }
+            Category.MEMES -> {
+                val items = lib.imagesOf(c).orEmpty()
+                if (items.isEmpty()) return@update s
+                s.copy(phase = Phase.GRID, session = Session(c, items = items, marked = items.map { it.id }.toSet()))
+            }
             else -> {
                 val items = lib.imagesOf(c).orEmpty()
                 if (items.isEmpty()) return@update s
                 s.copy(phase = Phase.SWIPE, session = Session(c, items = items))
             }
         }
+    }
+
+    /** Ver todas en cuadrícula, ya marcadas para borrar (se pueden desmarcar). */
+    fun switchToGrid() = _state.update { s ->
+        val ses = s.session ?: return@update s
+        s.copy(phase = Phase.GRID, session = ses.copy(marked = ses.items.map { it.id }.toSet()))
+    }
+
+    /** Revisar una a una deslizando, empezando de cero. */
+    fun switchToSwipe() = _state.update { s ->
+        val ses = s.session ?: return@update s
+        s.copy(phase = Phase.SWIPE, session = ses.copy(index = 0, history = emptyList(), marked = emptySet()))
     }
 
     fun goHome() = _state.update { it.copy(phase = Phase.HOME, session = null) }
